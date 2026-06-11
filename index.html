@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ZODEx Trader — Practice Trading with Real Market Data</title>
+<style>
+  :root {
+    --gold: #D6B25A; --bg: #0B0E14; --panel: #11151E; --border: #1C2230;
+    --green: #1FC77E; --red: #F0524C; --muted: #8A93A8; --text: #E6EAF2;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; }
+  body { min-height: 100vh; background: var(--bg); color: var(--text);
+    font-family: 'Inter','Segoe UI',system-ui,sans-serif; }
+  .mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+  .hidden { display: none !important; }
+  button { font-family: inherit; }
+  .logo { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center;
+    background: linear-gradient(135deg, var(--gold), #8A6D23); color: var(--bg);
+    font-weight: 900; font-size: 16px; box-shadow: 0 4px 18px rgba(214,178,90,0.35); }
+  .brand { font-size: 17px; font-weight: 800; }
+  .brand span { color: var(--gold); }
+  .badge { font-size: 10px; font-weight: 800; color: var(--gold); border: 1px solid rgba(214,178,90,0.35);
+    padding: 2px 8px; border-radius: 99px; letter-spacing: 0.1em; }
+
+  /* ===== LANDING ===== */
+  #landView { min-height: 100vh; position: relative; overflow: hidden; display: flex; flex-direction: column; }
+  #landCanvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
+  .l-vignette { position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 25%, rgba(11,14,20,0.15), rgba(11,14,20,0.94)); }
+  .l-header { position: relative; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 18px 20px; }
+  .l-login { margin-left: auto; background: transparent; color: var(--text); border: 1px solid var(--border);
+    border-radius: 9px; padding: 8px 16px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .hero { position: relative; z-index: 2; padding: 36px 22px 22px; max-width: 640px; }
+  .hero h1 { margin: 0 0 12px; font-size: clamp(30px, 8vw, 46px); line-height: 1.12; font-weight: 800; letter-spacing: -0.02em; }
+  .hero h1 em { font-style: normal; color: var(--gold); }
+  .hero p { margin: 0 0 24px; color: var(--muted); font-size: 15.5px; line-height: 1.65; max-width: 460px; }
+  .cta-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .cta { background: linear-gradient(135deg, var(--gold), #B8923C); color: var(--bg); border: none;
+    border-radius: 11px; padding: 14px 26px; font-size: 15px; font-weight: 800; cursor: pointer;
+    box-shadow: 0 10px 28px rgba(214,178,90,0.3); }
+  .cta-ghost { background: rgba(17,21,30,0.7); color: var(--text); border: 1px solid var(--border);
+    border-radius: 11px; padding: 14px 22px; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .ticker-strip { position: relative; z-index: 2; display: flex; gap: 8px; overflow-x: auto;
+    padding: 18px 20px 8px; scrollbar-width: none; }
+  .ticker-strip::-webkit-scrollbar { display: none; }
+  .tk { flex-shrink: 0; background: rgba(17,21,30,0.8); backdrop-filter: blur(8px); border: 1px solid var(--border);
+    border-radius: 12px; padding: 9px 13px; min-width: 122px; }
+  .tk .s { font-size: 11.5px; font-weight: 800; }
+  .tk .p { font-size: 13.5px; font-weight: 700; margin-top: 2px; }
+  .tk .c { font-size: 10.5px; margin-top: 1px; }
+  .live-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 10px; color: var(--muted);
+    letter-spacing: 0.1em; padding: 0 22px; position: relative; z-index: 2; }
+  .features { position: relative; z-index: 2; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 10px; padding: 20px; max-width: 860px; }
+  .feat { background: rgba(17,21,30,0.8); backdrop-filter: blur(8px); border: 1px solid var(--border);
+    border-radius: 14px; padding: 16px; }
+  .feat .ic { font-size: 20px; margin-bottom: 8px; }
+  .feat .t { font-size: 14px; font-weight: 800; margin-bottom: 4px; }
+  .feat .d { font-size: 12.5px; color: var(--muted); line-height: 1.55; }
+  .l-footer { position: relative; z-index: 2; padding: 14px 20px 22px; font-size: 11px; color: var(--muted);
+    text-align: center; line-height: 1.6; margin-top: auto; }
+  .live-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--green);
+    animation: pulse 1.6s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1 } 50% { opacity: 0.3 } }
+
+  /* ===== AUTH ===== */
+  #authView { min-height: 100vh; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+  #bgCanvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
+  .vignette { position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 30%, rgba(11,14,20,0.2), rgba(11,14,20,0.92)); }
+  .auth-header { position: relative; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 18px 22px; }
+  .back-home { margin-left: auto; background: none; border: none; color: var(--muted); font-size: 13px; cursor: pointer; }
+  .auth-main { position: relative; z-index: 2; flex: 1; display: grid; place-items: center; padding: 12px 16px 40px; }
+  .card { width: 100%; max-width: 410px; background: rgba(17,21,30,0.85); backdrop-filter: blur(14px);
+    border: 1px solid var(--border); border-radius: 18px; padding: 28px 26px; box-shadow: 0 24px 60px rgba(0,0,0,0.55); }
+  .tabs { display: flex; background: var(--bg); border-radius: 11px; padding: 4px; margin-bottom: 22px; }
+  .tabs button { flex: 1; padding: 9px 0; border-radius: 8px; border: none; cursor: pointer;
+    font-weight: 700; font-size: 14px; transition: all .15s; background: transparent; color: var(--muted); }
+  .tabs button.active { background: var(--gold); color: var(--bg); }
+  h1.auth-title { margin: 0 0 4px; font-size: 21px; font-weight: 800; }
+  .sub { margin: 0 0 20px; color: var(--muted); font-size: 13.5px; }
+  .gbtn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px;
+    background: #fff; color: #1F2330; border: none; border-radius: 10px; padding: 12px 0;
+    font-size: 14.5px; font-weight: 600; cursor: pointer; }
+  .gbtn:disabled { opacity: 0.7; cursor: wait; }
+  .divider { display: flex; align-items: center; gap: 12px; margin: 18px 0; }
+  .divider .line { flex: 1; height: 1px; background: var(--border); }
+  .divider span { font-size: 11px; color: var(--muted); letter-spacing: 0.08em; }
+  .field { margin-bottom: 14px; }
+  label { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); display: block; margin-bottom: 6px; }
+  input { width: 100%; background: var(--bg); color: var(--text); border: 1px solid #283047;
+    border-radius: 10px; padding: 12px 14px; font-size: 14px; outline: none; font-family: inherit; }
+  input:focus { border-color: var(--gold); }
+  .pwwrap { position: relative; }
+  .pwwrap input { padding-right: 64px; }
+  .pwtoggle { position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+    background: none; border: none; color: var(--muted); cursor: pointer; font-size: 12px; }
+  .linkbtn { background: none; border: none; color: var(--gold); cursor: pointer; font-size: 13px; padding: 0; }
+  .err { margin-top: 14px; background: rgba(240,82,76,0.1); border: 1px solid rgba(240,82,76,0.4);
+    color: #FFB4B0; border-radius: 10px; padding: 10px 12px; font-size: 13px; display: none; }
+  .ok-banner { margin-top: 14px; background: rgba(31,199,126,0.1); border: 1px solid rgba(31,199,126,0.4);
+    color: #A9EFD0; border-radius: 10px; padding: 10px 12px; font-size: 13px; display: none; }
+  .submit { width: 100%; margin-top: 18px; background: linear-gradient(135deg, var(--gold), #B8923C);
+    color: var(--bg); border: none; border-radius: 10px; padding: 13px 0; font-size: 15px;
+    font-weight: 800; cursor: pointer; box-shadow: 0 8px 24px rgba(214,178,90,0.25); }
+  .submit:disabled { opacity: 0.6; cursor: wait; }
+  .note { margin: 16px 0 0; font-size: 11.5px; color: var(--muted); line-height: 1.6; text-align: center; }
+  .center { text-align: center; }
+  .mt16 { margin-top: 16px; }
+
+  /* ===== TERMINAL ===== */
+  #termView { min-height: 100vh; display: flex; flex-direction: column; }
+  .t-header { display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+    border-bottom: 1px solid var(--border); background: #0E1219; position: sticky; top: 0; z-index: 20; }
+  .t-header .logo { width: 26px; height: 26px; font-size: 14px; border-radius: 7px; }
+  .t-header .brand { font-size: 14px; }
+  .uavatar { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--gold); margin-left: auto; }
+  .uinitial { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--gold); margin-left: auto;
+    display: grid; place-items: center; font-size: 13px; font-weight: 800; background: var(--border); }
+  .iconbtn { background: var(--border); color: var(--text); border: none; border-radius: 8px; padding: 7px 10px; font-size: 12px; cursor: pointer; }
+  .acct-bar { display: flex; gap: 14px; overflow-x: auto; padding: 8px 12px; border-bottom: 1px solid var(--border);
+    background: #0E1219; font-size: 11px; white-space: nowrap; }
+  .acct-bar div { text-align: center; }
+  .acct-bar .l { color: var(--muted); font-size: 9.5px; letter-spacing: 0.07em; text-transform: uppercase; }
+  .acct-bar .v { font-weight: 700; }
+  .watch { display: flex; gap: 8px; overflow-x: auto; padding: 10px 12px; }
+  .wcard { flex-shrink: 0; min-width: 118px; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 9px 11px; cursor: pointer; text-align: left; color: var(--text); }
+  .wcard.active { border-color: var(--gold); background: #171D2A; }
+  .wcard .sym { font-size: 12.5px; font-weight: 800; }
+  .wcard .px { font-size: 13px; font-weight: 700; margin-top: 3px; }
+  .wcard .chg { font-size: 10.5px; margin-top: 1px; }
+  .sym-row { display: flex; align-items: center; gap: 8px; padding: 4px 12px 8px; flex-wrap: wrap; }
+  .sym-row .name { font-size: 16px; font-weight: 800; }
+  .sym-row .big { font-size: 15px; font-weight: 800; }
+  .tf-row { display: flex; gap: 5px; margin-left: auto; }
+  .tf-row button { padding: 5px 9px; font-size: 11px; border: none; border-radius: 7px; cursor: pointer;
+    background: var(--border); color: var(--muted); font-weight: 700; }
+  .tf-row button.active { background: var(--gold); color: var(--bg); }
+  .chart-wrap { padding: 0 8px; }
+  #chart { width: 100%; height: 280px; display: block; }
+  .order-card { margin: 10px 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+  .ba-row { display: flex; gap: 8px; margin-bottom: 12px; }
+  .ba { flex: 1; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 8px; text-align: center; }
+  .ba .l { font-size: 9.5px; letter-spacing: 0.07em; text-transform: uppercase; }
+  .ba .v { font-size: 15px; font-weight: 800; }
+  .in-row { display: flex; gap: 8px; margin-bottom: 12px; }
+  .in-row > div { flex: 1; }
+  .in-row input { padding: 10px 10px; font-size: 13px; }
+  .bs-row { display: flex; gap: 8px; }
+  .bs-row button { flex: 1; padding: 13px 0; font-size: 14.5px; font-weight: 800; border: none; border-radius: 10px; cursor: pointer; }
+  .btn-sell { background: var(--red); color: #fff; }
+  .btn-buy { background: var(--green); color: #06281A; }
+  .pos-section { margin: 4px 12px 24px; }
+  .pos-tabs { display: flex; gap: 4px; margin-bottom: 8px; }
+  .pos-tabs button { padding: 7px 13px; font-size: 12px; border: none; border-radius: 8px; cursor: pointer;
+    background: transparent; color: var(--muted); font-weight: 700; }
+  .pos-tabs button.active { background: var(--panel); color: var(--text); }
+  .pos-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 11px 13px; margin-bottom: 8px; }
+  .pos-top { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .pos-side { font-weight: 800; font-size: 11px; padding: 2px 7px; border-radius: 6px; }
+  .side-buy { background: rgba(31,199,126,0.15); color: var(--green); }
+  .side-sell { background: rgba(240,82,76,0.15); color: var(--red); }
+  .pos-pl { margin-left: auto; font-weight: 800; font-size: 14px; }
+  .pos-detail { font-size: 11px; color: var(--muted); margin-top: 5px; }
+  .pos-close { background: var(--border); color: var(--red); border: none; border-radius: 8px;
+    padding: 6px 12px; font-size: 11.5px; font-weight: 700; cursor: pointer; margin-top: 8px; }
+  .empty { color: var(--muted); font-size: 13px; text-align: center; padding: 18px 0; }
+  .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 60;
+    border-radius: 10px; padding: 10px 18px; font-size: 13px; max-width: 92%; display: none;
+    background: #13301F; border: 1px solid var(--green); }
+  .toast.bad { background: #33181A; border-color: var(--red); }
+  .src-note { font-size: 10px; color: var(--muted); text-align: center; padding: 0 12px 14px; line-height: 1.5; }
+</style>
+</head>
+<body>
+
+<!-- ================= LANDING ================= -->
+<div id="landView">
+  <canvas id="landCanvas"></canvas>
+  <div class="l-vignette"></div>
+  <div class="l-header">
+    <div class="logo">Z</div>
+    <div class="brand">ZODEx <span>Trader</span></div>
+    <div class="badge">DEMO</div>
+    <button class="l-login" id="landLogin">Log in</button>
+  </div>
+  <div class="hero">
+    <h1>Trade the markets.<br /><em>Risk nothing.</em></h1>
+    <p>Practice trading on live crypto markets with a $10,000 virtual account. Real prices, real charts, real experience — zero risk.</p>
+    <div class="cta-row">
+      <button class="cta" id="landStart">Start trading free</button>
+      <button class="cta-ghost" id="landDemo">View live markets ↓</button>
+    </div>
+  </div>
+  <div class="live-tag"><span class="live-dot"></span> LIVE MARKET PRICES</div>
+  <div class="ticker-strip" id="landTickers"></div>
+  <div class="features">
+    <div class="feat"><div class="ic">📡</div><div class="t">Real-time data</div><div class="d">Live prices and candlestick charts streamed from real crypto markets, updated every few seconds.</div></div>
+    <div class="feat"><div class="ic">💰</div><div class="t">$10,000 virtual funds</div><div class="d">Every account starts with a $10,000 demo balance. Trade freely — it's practice money, not real money.</div></div>
+    <div class="feat"><div class="ic">🛡️</div><div class="t">Pro risk tools</div><div class="d">Stop Loss, Take Profit, margin and equity tracking — the same tools professional traders use.</div></div>
+    <div class="feat"><div class="ic">☁️</div><div class="t">Synced everywhere</div><div class="d">Your balance and trade history are saved to the cloud. Log in from any device and continue.</div></div>
+  </div>
+  <div class="l-footer">
+    ZODEx Trader is a demo trading platform for education and practice. Virtual funds only — no real money is deposited, traded, or withdrawn. Market data shown is real but nothing here is investment advice.
+  </div>
+</div>
+
+<!-- ================= AUTH ================= -->
+<div id="authView" class="hidden">
+  <canvas id="bgCanvas"></canvas>
+  <div class="vignette"></div>
+  <div class="auth-header">
+    <div class="logo">Z</div>
+    <div class="brand">ZODEx <span>Trader</span></div>
+    <div class="badge">DEMO</div>
+    <button class="back-home" id="btnHome">← Home</button>
+  </div>
+  <div class="auth-main">
+    <div class="card" id="authCard">
+      <div class="tabs" id="tabs">
+        <button id="tabLogin" class="active">Log in</button>
+        <button id="tabSignup">Sign up</button>
+      </div>
+      <h1 class="auth-title" id="title">Welcome back</h1>
+      <p class="sub" id="subtitle">Log in to your demo account</p>
+      <div id="googleSection">
+        <button class="gbtn" id="btnGoogle">
+          <svg width="18" height="18" viewBox="0 0 48 48">
+            <path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.4 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/>
+            <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.4 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/>
+            <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.3 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/>
+            <path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C41.4 35.4 44 30.1 44 24c0-1.3-.1-2.6-.4-3.9z"/>
+          </svg>
+          Continue with Google
+        </button>
+        <div class="divider"><div class="line"></div><span>OR WITH EMAIL</span><div class="line"></div></div>
+      </div>
+      <div class="field hidden" id="fieldName">
+        <label>Full name</label>
+        <input id="inName" placeholder="John Smith" autocomplete="name" />
+      </div>
+      <div class="field">
+        <label>Email</label>
+        <input id="inEmail" type="email" placeholder="you@example.com" autocomplete="email" />
+      </div>
+      <div class="field" id="fieldPw">
+        <label>Password</label>
+        <div class="pwwrap">
+          <input id="inPw" type="password" placeholder="••••••••" />
+          <button class="pwtoggle" id="pwToggle" type="button">Show</button>
+        </div>
+      </div>
+      <div class="field hidden" id="fieldConfirm">
+        <label>Confirm password</label>
+        <input id="inConfirm" type="password" placeholder="••••••••" />
+      </div>
+      <div id="forgotRow" style="text-align:right">
+        <button class="linkbtn" id="btnForgot">Forgot password?</button>
+      </div>
+      <div class="err" id="errBox"></div>
+      <div class="ok-banner" id="okBox"></div>
+      <button class="submit" id="btnSubmit">Log in</button>
+      <div class="center mt16 hidden" id="backRow">
+        <button class="linkbtn" id="btnBack">← Back to login</button>
+      </div>
+      <p class="note hidden" id="signupNote">This is paper trading — no real money is involved.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ================= TERMINAL ================= -->
+<div id="termView" class="hidden">
+  <div class="t-header">
+    <div class="logo">Z</div>
+    <div class="brand">ZODEx <span style="color:var(--gold)">Trader</span></div>
+    <div class="badge">DEMO</div>
+    <img class="uavatar hidden" id="uPhoto" alt="" referrerpolicy="no-referrer" />
+    <div class="uinitial hidden" id="uInitial"></div>
+    <button class="iconbtn" id="btnLogout">Log out</button>
+  </div>
+
+  <div class="acct-bar mono">
+    <div style="text-align:left; align-self:center"><span class="live-dot"></span> <span style="color:var(--muted); font-size:10px">LIVE</span></div>
+    <div><div class="l">Balance</div><div class="v" id="stBalance">—</div></div>
+    <div><div class="l">Equity</div><div class="v" id="stEquity">—</div></div>
+    <div><div class="l">Margin</div><div class="v" id="stMargin" style="color:var(--muted)">—</div></div>
+    <div><div class="l">Free</div><div class="v" id="stFree" style="color:var(--muted)">—</div></div>
+    <div><div class="l">P/L</div><div class="v" id="stPL">—</div></div>
+  </div>
+
+  <div class="watch" id="watchRow"></div>
+
+  <div class="sym-row">
+    <span class="name" id="symName">—</span>
+    <span class="big mono" id="symPx">—</span>
+    <span class="mono" id="symChg" style="font-size:12px"></span>
+    <div class="tf-row" id="tfRow"></div>
+  </div>
+
+  <div class="chart-wrap"><canvas id="chart"></canvas></div>
+
+  <div class="order-card">
+    <div class="ba-row mono">
+      <div class="ba"><div class="l" style="color:var(--red)">Sell / Bid</div><div class="v" style="color:var(--red)" id="bidV">—</div></div>
+      <div class="ba"><div class="l" style="color:var(--green)">Buy / Ask</div><div class="v" style="color:var(--green)" id="askV">—</div></div>
+    </div>
+    <div class="in-row">
+      <div><label>Qty</label><input id="inQty" class="mono" inputmode="decimal" value="0.01" /></div>
+      <div><label>Stop Loss</label><input id="inSL" class="mono" inputmode="decimal" placeholder="—" /></div>
+      <div><label>Take Profit</label><input id="inTP" class="mono" inputmode="decimal" placeholder="—" /></div>
+    </div>
+    <div class="bs-row">
+      <button class="btn-sell" id="btnSell">SELL</button>
+      <button class="btn-buy" id="btnBuy">BUY</button>
+    </div>
+  </div>
+
+  <div class="pos-section">
+    <div class="pos-tabs">
+      <button id="ptOpen" class="active">Positions (<span id="cntOpen">0</span>)</button>
+      <button id="ptHist">History (<span id="cntHist">0</span>)</button>
+    </div>
+    <div id="posList"></div>
+  </div>
+
+  <div class="src-note">Prices: real-time public market data · Trading: demo account, virtual funds only · Not investment advice</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import {
+    getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
+    createUserWithEmailAndPassword, signInWithEmailAndPassword,
+    sendPasswordResetEmail, sendEmailVerification, updateProfile,
+    onAuthStateChanged, signOut
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import {
+    getFirestore, doc, getDoc, setDoc, serverTimestamp
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyBEm7wycSmajWv5ZvNWt9F9KKLfZoTmtwg",
+    authDomain: "zodex-trader.firebaseapp.com",
+    projectId: "zodex-trader",
+    storageBucket: "zodex-trader.firebasestorage.app",
+    messagingSenderId: "761978671633",
+    appId: "1:761978671633:web:afeefb8842b0c3946b97b0"
+  };
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  const googleProvider = new GoogleAuthProvider();
+  const $ = (id) => document.getElementById(id);
+
+  /* ============== VIEWS ============== */
+  let authed = false;
+  function showView(v) {
+    $("landView").classList.toggle("hidden", v !== "land");
+    $("authView").classList.toggle("hidden", v !== "auth");
+    $("termView").classList.toggle("hidden", v !== "term");
+  }
+  $("landLogin").onclick = () => { setMode("login"); showView("auth"); };
+  $("landStart").onclick = () => { setMode("signup"); showView("auth"); };
+  $("landDemo").onclick = () => $("landTickers").scrollIntoView({ behavior: "smooth" });
+  $("btnHome").onclick = () => showView("land");
+
+  /* ============== AUTH ============== */
+  let mode = "login";
+  const ERR = {
+    "auth/invalid-credential": "Incorrect email or password",
+    "auth/user-not-found": "No account found with this email",
+    "auth/wrong-password": "Incorrect password",
+    "auth/email-already-in-use": "This email is already registered — try logging in",
+    "auth/weak-password": "Password is too weak — use at least 8 characters",
+    "auth/invalid-email": "That email address doesn't look right",
+    "auth/too-many-requests": "Too many attempts — please try again later",
+    "auth/popup-closed-by-user": "Google sign-in was closed — please try again",
+    "auth/popup-blocked": "Your browser blocked the popup — please allow popups",
+    "auth/unauthorized-domain": "This domain isn't authorized in Firebase settings",
+    "auth/network-request-failed": "Network error — check your connection",
+  };
+  const errMsg = (e) => ERR[e.code] || ("Something went wrong: " + (e.code || e.message));
+  const showErr = (m) => { $("errBox").textContent = m; $("errBox").style.display = "block"; $("okBox").style.display = "none"; };
+  const showOk = (m) => { $("okBox").textContent = m; $("okBox").style.display = "block"; $("errBox").style.display = "none"; };
+  const clearMsgs = () => { $("errBox").style.display = "none"; $("okBox").style.display = "none"; };
+
+  function setMode(m) {
+    mode = m; clearMsgs();
+    const L = m === "login", S = m === "signup", F = m === "forgot";
+    $("tabLogin").classList.toggle("active", L);
+    $("tabSignup").classList.toggle("active", S);
+    $("tabs").classList.toggle("hidden", F);
+    $("googleSection").classList.toggle("hidden", F);
+    $("fieldName").classList.toggle("hidden", !S);
+    $("fieldPw").classList.toggle("hidden", F);
+    $("fieldConfirm").classList.toggle("hidden", !S);
+    $("forgotRow").classList.toggle("hidden", !L);
+    $("backRow").classList.toggle("hidden", !F);
+    $("signupNote").classList.toggle("hidden", !S);
+    $("title").textContent = L ? "Welcome back" : S ? "Create your account" : "Forgot password?";
+    $("subtitle").textContent = L ? "Log in to your demo account" : S ? "Learn to trade with $10,000 in virtual funds" : "Enter your email and we'll send a reset link";
+    $("btnSubmit").textContent = L ? "Log in" : S ? "Create account" : "Send reset link";
+  }
+  $("tabLogin").onclick = () => setMode("login");
+  $("tabSignup").onclick = () => setMode("signup");
+  $("btnForgot").onclick = () => setMode("forgot");
+  $("btnBack").onclick = () => setMode("login");
+  $("pwToggle").onclick = () => {
+    const f = $("inPw"); const show = f.type === "password";
+    f.type = show ? "text" : "password";
+    $("pwToggle").textContent = show ? "Hide" : "Show";
+  };
+  const busy = (b) => { $("btnSubmit").disabled = b; $("btnGoogle").disabled = b; };
+  const validEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+
+  $("btnGoogle").onclick = async () => {
+    clearMsgs(); busy(true);
+    try { await signInWithPopup(auth, googleProvider); }
+    catch (e) {
+      if (["auth/popup-blocked","auth/popup-closed-by-user","auth/cancelled-popup-request"].includes(e.code)) {
+        try { await signInWithRedirect(auth, googleProvider); } catch (e2) { showErr(errMsg(e2)); }
+      } else showErr(errMsg(e));
+    } finally { busy(false); }
+  };
+  getRedirectResult(auth).catch((e) => { if (e.code !== "auth/no-auth-event") showErr(errMsg(e)); });
+
+  $("btnSubmit").onclick = async () => {
+    clearMsgs();
+    const email = $("inEmail").value.trim(), pw = $("inPw").value;
+    if (!validEmail(email)) return showErr("Please enter a valid email address");
+    if (mode === "forgot") {
+      busy(true);
+      try { await sendPasswordResetEmail(auth, email); showOk("Reset link sent — check your inbox or spam folder"); }
+      catch (e) { showErr(errMsg(e)); } finally { busy(false); }
+      return;
+    }
+    if (mode === "signup") {
+      const name = $("inName").value.trim();
+      if (name.length < 3) return showErr("Please enter your full name");
+      if (pw.length < 8) return showErr("Password must be at least 8 characters");
+      if (pw !== $("inConfirm").value) return showErr("Passwords don't match");
+      busy(true);
+      try {
+        const r = await createUserWithEmailAndPassword(auth, email, pw);
+        await updateProfile(r.user, { displayName: name });
+        await sendEmailVerification(r.user);
+      } catch (e) { showErr(errMsg(e)); } finally { busy(false); }
+      return;
+    }
+    if (!pw) return showErr("Please enter your password");
+    busy(true);
+    try { await signInWithEmailAndPassword(auth, email, pw); }
+    catch (e) { showErr(errMsg(e)); } finally { busy(false); }
+  };
+
+  /* ============== TERMINAL ============== */
+  const SYMBOLS = [
+    { id: "BTCUSDT", name: "BTC/USDT", label: "Bitcoin", dp: 2 },
+    { id: "ETHUSDT", name: "ETH/USDT", label: "Ethereum", dp: 2 },
+    { id: "BNBUSDT", name: "BNB/USDT", label: "BNB", dp: 2 },
+    { id: "SOLUSDT", name: "SOL/USDT", label: "Solana", dp: 2 },
+    { id: "XRPUSDT", name: "XRP/USDT", label: "XRP", dp: 4 },
+    { id: "DOGEUSDT", name: "DOGE/USDT", label: "Dogecoin", dp: 5 },
+    { id: "ADAUSDT", name: "ADA/USDT", label: "Cardano", dp: 4 },
+  ];
+  const TFS = [["1m","1M"],["5m","5M"],["15m","15M"],["1h","1H"],["4h","4H"],["1d","1D"]];
+  const SPREAD = 0.0005, LEVERAGE = 10;
+  const API = "https://api.binance.com/api/v3";
+
+  let uid = null, userInfo = null, balance = 10000, positions = [], history = [];
+  let tickers = {};
+  let activeSym = SYMBOLS[0], activeTF = "15m";
+  let candles = [], posTab = "open";
+  let pollTimer = null, klineTimer = null;
+
+  const fmt = (n, d = 2) => (n === undefined || n === null || isNaN(n)) ? "—" :
+    Number(n).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+
+  function toastMsg(msg, bad = false) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.toggle("bad", bad);
+    t.style.display = "block";
+    clearTimeout(t._t);
+    t._t = setTimeout(() => (t.style.display = "none"), 2800);
+  }
+
+  /* ---- persistence: Firestore cloud + device fallback ---- */
+  const storeKey = () => "zodex_" + uid;
+  async function loadState() {
+    balance = 10000; positions = []; history = [];
+    try {
+      const snap = await getDoc(doc(db, "users", uid));
+      if (snap.exists()) {
+        const s = snap.data();
+        balance = s.balance ?? 10000;
+        positions = s.positions ?? [];
+        history = s.history ?? [];
+        return;
+      }
+    } catch (e) {
+      try {
+        const raw = localStorage.getItem(storeKey());
+        if (raw) {
+          const s = JSON.parse(raw);
+          balance = s.balance ?? 10000; positions = s.positions ?? []; history = s.history ?? [];
+        }
+        return;
+      } catch (e2) {}
+    }
+    saveState();
+  }
+  function saveState() {
+    try { localStorage.setItem(storeKey(), JSON.stringify({ balance, positions, history })); } catch (e) {}
+    try {
+      setDoc(doc(db, "users", uid), {
+        name: userInfo?.displayName || "Trader",
+        email: userInfo?.email || "",
+        photo: userInfo?.photoURL || "",
+        balance, positions, history,
+        updatedAt: serverTimestamp(),
+      }, { merge: true });
+    } catch (e) {}
+  }
+
+  /* ---- market data (REAL — public market API) ---- */
+  async function pollTickers() {
+    try {
+      const ids = SYMBOLS.map((s) => '"' + s.id + '"').join(",");
+      const res = await fetch(API + "/ticker/24hr?symbols=[" + ids + "]");
+      const data = await res.json();
+      for (const d of data) {
+        tickers[d.symbol] = { price: parseFloat(d.lastPrice), chgPct: parseFloat(d.priceChangePercent) };
+      }
+      onPrices();
+      renderLandTickers();
+    } catch (e) {}
+  }
+  async function loadKlines() {
+    try {
+      const res = await fetch(API + "/klines?symbol=" + activeSym.id + "&interval=" + activeTF + "&limit=90");
+      const data = await res.json();
+      candles = data.map((k) => ({ t: k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4] }));
+      drawChart();
+    } catch (e) {}
+  }
+  function bidAsk(id) {
+    const t = tickers[id];
+    if (!t) return null;
+    const half = t.price * SPREAD / 2;
+    return { bid: t.price - half, ask: t.price + half };
+  }
+
+  /* ---- landing ticker strip ---- */
+  function renderLandTickers() {
+    if ($("landView").classList.contains("hidden")) return;
+    $("landTickers").innerHTML = SYMBOLS.map((s) => {
+      const t = tickers[s.id];
+      const up = t && t.chgPct >= 0;
+      return '<div class="tk"><div class="s">' + s.name + '</div>' +
+        '<div class="p mono" style="color:' + (up ? "var(--green)" : "var(--red)") + '">' + (t ? fmt(t.price, s.dp) : "…") + '</div>' +
+        '<div class="c mono" style="color:' + (up ? "var(--green)" : "var(--red)") + '">' + (t ? (up ? "+" : "") + fmt(t.chgPct, 2) + "% 24h" : "") + '</div></div>';
+    }).join("");
+  }
+
+  /* ---- trading engine ---- */
+  const posPL = (p, px) => (p.side === "buy" ? px - p.entry : p.entry - px) * p.qty;
+  function floatPL() {
+    return positions.reduce((a, p) => {
+      const ba = bidAsk(p.sym); if (!ba) return a;
+      return a + posPL(p, p.side === "buy" ? ba.bid : ba.ask);
+    }, 0);
+  }
+  const usedMargin = () => positions.reduce((a, p) => a + (p.entry * p.qty) / LEVERAGE, 0);
+
+  function placeOrder(side) {
+    const ba = bidAsk(activeSym.id);
+    if (!ba) return toastMsg("Prices are still loading — one moment", true);
+    const qty = parseFloat($("inQty").value);
+    if (!qty || qty <= 0) return toastMsg("Invalid quantity", true);
+    const entry = side === "buy" ? ba.ask : ba.bid;
+    const margin = (entry * qty) / LEVERAGE;
+    const free = balance + floatPL() - usedMargin();
+    if (margin > free) return toastMsg("Not enough free margin — reduce quantity", true);
+    const sl = parseFloat($("inSL").value) || null;
+    const tp = parseFloat($("inTP").value) || null;
+    if (sl && (side === "buy" ? sl >= entry : sl <= entry)) return toastMsg("Stop Loss is on the wrong side", true);
+    if (tp && (side === "buy" ? tp <= entry : tp >= entry)) return toastMsg("Take Profit is on the wrong side", true);
+    positions.unshift({ id: Date.now(), sym: activeSym.id, side, qty, entry, sl, tp, at: Date.now() });
+    saveState();
+    toastMsg((side === "buy" ? "BUY " : "SELL ") + qty + " " + activeSym.name + " @ " + fmt(entry, activeSym.dp));
+    $("inSL").value = ""; $("inTP").value = "";
+    render();
+  }
+  $("btnBuy").onclick = () => placeOrder("buy");
+  $("btnSell").onclick = () => placeOrder("sell");
+
+  function closePos(id, by = "Manual") {
+    const i = positions.findIndex((p) => p.id === id);
+    if (i < 0) return;
+    const p = positions[i];
+    const ba = bidAsk(p.sym); if (!ba) return;
+    const px = p.side === "buy" ? ba.bid : ba.ask;
+    const pl = posPL(p, px);
+    balance = +(balance + pl).toFixed(2);
+    positions.splice(i, 1);
+    history.unshift({ ...p, exit: px, pl: +pl.toFixed(2), by, closedAt: Date.now() });
+    if (history.length > 80) history.length = 80;
+    saveState();
+    toastMsg("Position closed — P/L " + (pl >= 0 ? "+" : "") + "$" + fmt(pl), pl < 0);
+    render();
+  }
+  function checkSLTP() {
+    for (const p of [...positions]) {
+      const ba = bidAsk(p.sym); if (!ba) continue;
+      const px = p.side === "buy" ? ba.bid : ba.ask;
+      if (p.sl && (p.side === "buy" ? px <= p.sl : px >= p.sl)) closePos(p.id, "SL");
+      else if (p.tp && (p.side === "buy" ? px >= p.tp : px <= p.tp)) closePos(p.id, "TP");
+    }
+  }
+
+  /* ---- rendering ---- */
+  const symDP = (id) => (SYMBOLS.find((s) => s.id === id) || {}).dp ?? 2;
+  const symName = (id) => (SYMBOLS.find((s) => s.id === id) || {}).name ?? id;
+
+  function renderWatch() {
+    $("watchRow").innerHTML = SYMBOLS.map((s) => {
+      const t = tickers[s.id];
+      const up = t && t.chgPct >= 0;
+      return '<button class="wcard' + (s.id === activeSym.id ? " active" : "") + '" data-sym="' + s.id + '">' +
+        '<div class="sym">' + s.name + '</div>' +
+        '<div class="px mono" style="color:' + (up ? "var(--green)" : "var(--red)") + '">' + (t ? fmt(t.price, s.dp) : "…") + '</div>' +
+        '<div class="chg mono" style="color:' + (up ? "var(--green)" : "var(--red)") + '">' + (t ? (up ? "+" : "") + fmt(t.chgPct, 2) + "%" : "") + '</div>' +
+      '</button>';
+    }).join("");
+    $("watchRow").querySelectorAll(".wcard").forEach((b) => {
+      b.onclick = () => {
+        activeSym = SYMBOLS.find((s) => s.id === b.dataset.sym);
+        candles = [];
+        loadKlines();
+        render();
+      };
+    });
+  }
+  function renderTF() {
+    $("tfRow").innerHTML = TFS.map(([v, l]) =>
+      '<button data-tf="' + v + '" class="' + (v === activeTF ? "active" : "") + '">' + l + '</button>').join("");
+    $("tfRow").querySelectorAll("button").forEach((b) => {
+      b.onclick = () => { activeTF = b.dataset.tf; loadKlines(); renderTF(); };
+    });
+  }
+  function renderHeader() {
+    const fpl = floatPL(), eq = balance + fpl, um = usedMargin();
+    $("stBalance").textContent = "$" + fmt(balance);
+    $("stEquity").textContent = "$" + fmt(eq);
+    $("stMargin").textContent = "$" + fmt(um);
+    $("stFree").textContent = "$" + fmt(eq - um);
+    $("stPL").textContent = (fpl >= 0 ? "+" : "") + "$" + fmt(fpl);
+    $("stPL").style.color = fpl >= 0 ? "var(--green)" : "var(--red)";
+    const t = tickers[activeSym.id];
+    $("symName").textContent = activeSym.name;
+    $("symPx").textContent = t ? fmt(t.price, activeSym.dp) : "…";
+    if (t) {
+      $("symChg").textContent = (t.chgPct >= 0 ? "+" : "") + fmt(t.chgPct, 2) + "% (24h)";
+      $("symChg").style.color = t.chgPct >= 0 ? "var(--green)" : "var(--red)";
+      $("symPx").style.color = t.chgPct >= 0 ? "var(--green)" : "var(--red)";
+    }
+    const ba = bidAsk(activeSym.id);
+    $("bidV").textContent = ba ? fmt(ba.bid, activeSym.dp) : "—";
+    $("askV").textContent = ba ? fmt(ba.ask, activeSym.dp) : "—";
+  }
+  function renderPositions() {
+    $("cntOpen").textContent = positions.length;
+    $("cntHist").textContent = history.length;
+    $("ptOpen").classList.toggle("active", posTab === "open");
+    $("ptHist").classList.toggle("active", posTab === "hist");
+    const list = $("posList");
+    if (posTab === "open") {
+      if (!positions.length) { list.innerHTML = '<div class="empty">No open positions — place a Buy or Sell order above</div>'; return; }
+      list.innerHTML = positions.map((p) => {
+        const ba = bidAsk(p.sym);
+        const px = ba ? (p.side === "buy" ? ba.bid : ba.ask) : null;
+        const pl = px !== null ? posPL(p, px) : 0;
+        const dp = symDP(p.sym);
+        return '<div class="pos-card">' +
+          '<div class="pos-top"><strong>' + symName(p.sym) + '</strong>' +
+          '<span class="pos-side ' + (p.side === "buy" ? "side-buy" : "side-sell") + '">' + p.side.toUpperCase() + '</span>' +
+          '<span class="pos-pl mono" style="color:' + (pl >= 0 ? "var(--green)" : "var(--red)") + '">' + (pl >= 0 ? "+" : "") + "$" + fmt(pl) + '</span></div>' +
+          '<div class="pos-detail mono">Qty ' + p.qty + ' · Entry ' + fmt(p.entry, dp) + ' · Now ' + (px !== null ? fmt(px, dp) : "…") +
+          (p.sl ? ' · SL ' + fmt(p.sl, dp) : '') + (p.tp ? ' · TP ' + fmt(p.tp, dp) : '') + '</div>' +
+          '<button class="pos-close" data-id="' + p.id + '">Close position</button>' +
+        '</div>';
+      }).join("");
+      list.querySelectorAll(".pos-close").forEach((b) => (b.onclick = () => closePos(+b.dataset.id)));
+    } else {
+      if (!history.length) { list.innerHTML = '<div class="empty">No closed trades yet</div>'; return; }
+      list.innerHTML = history.map((p) => {
+        const dp = symDP(p.sym);
+        return '<div class="pos-card">' +
+          '<div class="pos-top"><strong>' + symName(p.sym) + '</strong>' +
+          '<span class="pos-side ' + (p.side === "buy" ? "side-buy" : "side-sell") + '">' + p.side.toUpperCase() + '</span>' +
+          '<span class="pos-pl mono" style="color:' + (p.pl >= 0 ? "var(--green)" : "var(--red)") + '">' + (p.pl >= 0 ? "+" : "") + "$" + fmt(p.pl) + '</span></div>' +
+          '<div class="pos-detail mono">Qty ' + p.qty + ' · ' + fmt(p.entry, dp) + ' → ' + fmt(p.exit, dp) + ' · ' + p.by + '</div>' +
+        '</div>';
+      }).join("");
+    }
+  }
+  $("ptOpen").onclick = () => { posTab = "open"; renderPositions(); };
+  $("ptHist").onclick = () => { posTab = "hist"; renderPositions(); };
+
+  function drawChart() {
+    const cv = $("chart");
+    if (!cv.clientWidth || !candles.length) return;
+    const ctx = cv.getContext("2d");
+    const dpr = window.devicePixelRatio || 1;
+    const W = cv.clientWidth, H = cv.clientHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const data = candles.slice(-72);
+    const padR = 62, padT = 12, padB = 14;
+    const hi = Math.max(...data.map((c) => c.h)), lo = Math.min(...data.map((c) => c.l));
+    const range = hi - lo || 1;
+    const y = (v) => padT + ((hi - v) / range) * (H - padT - padB);
+    const cw = (W - padR) / data.length;
+    const dp = activeSym.dp;
+    ctx.clearRect(0, 0, W, H);
+    ctx.strokeStyle = "rgba(148,163,184,0.08)";
+    ctx.fillStyle = "rgba(148,163,184,0.55)";
+    ctx.font = "10px ui-monospace, Menlo, monospace";
+    for (let i = 0; i <= 5; i++) {
+      const v = hi - (range * i) / 5, yy = y(v);
+      ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(W - padR, yy); ctx.stroke();
+      ctx.fillText(fmt(v, dp), W - padR + 5, yy + 3);
+    }
+    for (let i = 0; i < data.length; i++) {
+      const c = data[i], x = i * cw + cw / 2, up = c.c >= c.o;
+      ctx.strokeStyle = up ? "#1FC77E" : "#F0524C";
+      ctx.fillStyle = up ? "#1FC77E" : "#F0524C";
+      ctx.beginPath(); ctx.moveTo(x, y(c.h)); ctx.lineTo(x, y(c.l)); ctx.stroke();
+      const bw = Math.max(cw * 0.55, 2);
+      ctx.fillRect(x - bw / 2, y(Math.max(c.o, c.c)), bw, Math.max(Math.abs(y(c.o) - y(c.c)), 1));
+    }
+    const t = tickers[activeSym.id];
+    if (t) {
+      const ly = Math.min(Math.max(y(t.price), padT), H - padB);
+      ctx.strokeStyle = "rgba(214,178,90,0.8)"; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(0, ly); ctx.lineTo(W - padR, ly); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = "#D6B25A"; ctx.fillRect(W - padR + 2, ly - 8, padR - 4, 16);
+      ctx.fillStyle = "#10131B"; ctx.fillText(fmt(t.price, dp), W - padR + 5, ly + 3);
+    }
+  }
+
+  function onPrices() {
+    const t = tickers[activeSym.id];
+    if (t && candles.length) {
+      const last = candles[candles.length - 1];
+      last.c = t.price;
+      last.h = Math.max(last.h, t.price);
+      last.l = Math.min(last.l, t.price);
+    }
+    if (authed) { checkSLTP(); render(); }
+  }
+  function render() { renderHeader(); renderWatch(); renderPositions(); drawChart(); }
+
+  /* ---- start/stop ---- */
+  async function startTerminal() {
+    await loadState();
+    renderTF();
+    loadKlines();
+    if (klineTimer) clearInterval(klineTimer);
+    klineTimer = setInterval(loadKlines, 60000);
+    render();
+  }
+  $("btnLogout").onclick = () => signOut(auth);
+
+  onAuthStateChanged(auth, (user) => {
+    if (user) {
+      authed = true;
+      uid = user.uid;
+      userInfo = user;
+      showView("term");
+      if (user.photoURL) {
+        $("uPhoto").src = user.photoURL;
+        $("uPhoto").classList.remove("hidden");
+        $("uInitial").classList.add("hidden");
+      } else {
+        $("uInitial").textContent = (user.displayName || user.email || "Z")[0].toUpperCase();
+        $("uInitial").classList.remove("hidden");
+        $("uPhoto").classList.add("hidden");
+      }
+      startTerminal();
+    } else {
+      authed = false;
+      uid = null; userInfo = null;
+      if (klineTimer) clearInterval(klineTimer);
+      showView("land");
+    }
+  });
+
+  // tickers run always — landing strip + terminal dono ke liye
+  pollTickers();
+  pollTimer = setInterval(pollTickers, 2500);
+
+  /* ---- ambient candlestick backgrounds (landing + auth) ---- */
+  function ambient(canvasId, hostId) {
+    const cv = $(canvasId); if (!cv) return;
+    const ctx = cv.getContext("2d");
+    const dpr = window.devicePixelRatio || 1;
+    const cs = []; let price = 100, t = 0;
+    for (let i = 0; i < 60; i++) {
+      const o = price, c = o + (Math.random() - 0.48) * 4;
+      cs.push({ o, c, h: Math.max(o, c) + Math.random() * 2, l: Math.min(o, c) - Math.random() * 2 });
+      price = c;
+    }
+    function resize() {
+      const el = $(hostId);
+      cv.width = el.clientWidth * dpr; cv.height = el.clientHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resize(); addEventListener("resize", resize);
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function draw() {
+      const host = $(hostId);
+      if (host.classList.contains("hidden")) { requestAnimationFrame(draw); return; }
+      t++;
+      const W = host.clientWidth, H = host.clientHeight;
+      if (cv.width !== W * dpr) resize();
+      ctx.clearRect(0, 0, W, H);
+      if (!reduce && t % 70 === 0) {
+        const last = cs[cs.length - 1];
+        const o = last.c, c = o + (Math.random() - 0.48) * 4;
+        cs.push({ o, c, h: Math.max(o, c) + Math.random() * 2, l: Math.min(o, c) - Math.random() * 2 });
+        if (cs.length > 60) cs.shift();
+      }
+      const vals = cs.flatMap((k) => [k.h, k.l]);
+      const hi = Math.max(...vals), lo = Math.min(...vals), range = hi - lo || 1;
+      const cw = W / 58;
+      const y = (v) => H * 0.18 + ((hi - v) / range) * H * 0.64;
+      const shift = reduce ? 0 : (t % 70) / 70;
+      cs.forEach((k, i) => {
+        const x = (i - shift) * cw + cw / 2;
+        const col = k.c >= k.o ? "rgba(31,199,126,0.10)" : "rgba(240,82,76,0.10)";
+        ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(x, y(k.h)); ctx.lineTo(x, y(k.l)); ctx.stroke();
+        ctx.fillRect(x - cw * 0.3, y(Math.max(k.o, k.c)), cw * 0.6, Math.max(Math.abs(y(k.o) - y(k.c)), 1));
+      });
+      ctx.strokeStyle = "rgba(214,178,90,0.16)"; ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      cs.forEach((k, i) => {
+        const x = (i - shift) * cw + cw / 2;
+        i === 0 ? ctx.moveTo(x, y(k.c)) : ctx.lineTo(x, y(k.c));
+      });
+      ctx.stroke();
+      requestAnimationFrame(draw);
+    }
+    draw();
+  }
+  ambient("landCanvas", "landView");
+  ambient("bgCanvas", "authView");
+</script>
+</body>
+</html>
