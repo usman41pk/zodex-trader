@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="ur" dir="ltr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ZODEx Trader — Login</title>
+<style>
+  :root {
+    --gold: #D6B25A;
+    --bg: #0B0E14;
+    --panel: #11151E;
+    --border: #1C2230;
+    --green: #1FC77E;
+    --red: #F0524C;
+    --muted: #8A93A8;
+    --text: #E6EAF2;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
+    font-family: 'Inter','Segoe UI',system-ui,sans-serif;
+    display: flex; flex-direction: column; overflow-x: hidden;
+  }
+  #bgCanvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; }
+  .vignette { position: fixed; inset: 0; z-index: 1; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 30%, rgba(11,14,20,0.2), rgba(11,14,20,0.92)); }
+  header {
+    position: relative; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 18px 22px;
+  }
+  .logo {
+    width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center;
+    background: linear-gradient(135deg, var(--gold), #8A6D23); color: var(--bg);
+    font-weight: 900; font-size: 16px; box-shadow: 0 4px 18px rgba(214,178,90,0.35);
+  }
+  .brand { font-size: 17px; font-weight: 800; }
+  .brand span { color: var(--gold); }
+  .badge {
+    font-size: 10px; font-weight: 800; color: var(--gold); border: 1px solid rgba(214,178,90,0.35);
+    padding: 2px 8px; border-radius: 99px; letter-spacing: 0.1em;
+  }
+  main { position: relative; z-index: 2; flex: 1; display: grid; place-items: center; padding: 12px 16px 40px; }
+  .card {
+    width: 100%; max-width: 410px; background: rgba(17,21,30,0.8); backdrop-filter: blur(14px);
+    border: 1px solid var(--border); border-radius: 18px; padding: 28px 26px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.55);
+  }
+  .tabs { display: flex; background: var(--bg); border-radius: 11px; padding: 4px; margin-bottom: 22px; }
+  .tabs button {
+    flex: 1; padding: 9px 0; border-radius: 8px; border: none; cursor: pointer;
+    font-weight: 700; font-size: 14px; font-family: inherit; transition: all .15s;
+    background: transparent; color: var(--muted);
+  }
+  .tabs button.active { background: var(--gold); color: var(--bg); }
+  h1 { margin: 0 0 4px; font-size: 21px; font-weight: 800; letter-spacing: -0.01em; }
+  .sub { margin: 0 0 20px; color: var(--muted); font-size: 13.5px; }
+  .gbtn {
+    width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px;
+    background: #fff; color: #1F2330; border: none; border-radius: 10px; padding: 12px 0;
+    font-size: 14.5px; font-weight: 600; cursor: pointer; font-family: inherit;
+  }
+  .gbtn:disabled { opacity: 0.7; cursor: wait; }
+  .divider { display: flex; align-items: center; gap: 12px; margin: 18px 0; }
+  .divider .line { flex: 1; height: 1px; background: var(--border); }
+  .divider span { font-size: 11px; color: var(--muted); letter-spacing: 0.08em; }
+  .field { margin-bottom: 14px; }
+  label { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); display: block; margin-bottom: 6px; }
+  input {
+    width: 100%; background: var(--bg); color: var(--text); border: 1px solid #283047;
+    border-radius: 10px; padding: 12px 14px; font-size: 14px; outline: none; font-family: inherit;
+    transition: border-color .15s;
+  }
+  input:focus { border-color: var(--gold); }
+  .pwwrap { position: relative; }
+  .pwwrap input { padding-right: 64px; }
+  .pwtoggle {
+    position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+    background: none; border: none; color: var(--muted); cursor: pointer; font-size: 12px; font-family: inherit;
+  }
+  .linkbtn { background: none; border: none; color: var(--gold); cursor: pointer; font-size: 13px; padding: 0; font-family: inherit; }
+  .err {
+    margin-top: 14px; background: rgba(240,82,76,0.1); border: 1px solid rgba(240,82,76,0.4);
+    color: #FFB4B0; border-radius: 10px; padding: 10px 12px; font-size: 13px; display: none;
+  }
+  .ok-banner {
+    margin-top: 14px; background: rgba(31,199,126,0.1); border: 1px solid rgba(31,199,126,0.4);
+    color: #A9EFD0; border-radius: 10px; padding: 10px 12px; font-size: 13px; display: none;
+  }
+  .submit {
+    width: 100%; margin-top: 18px; background: linear-gradient(135deg, var(--gold), #B8923C);
+    color: var(--bg); border: none; border-radius: 10px; padding: 13px 0; font-size: 15px;
+    font-weight: 800; cursor: pointer; font-family: inherit;
+    box-shadow: 0 8px 24px rgba(214,178,90,0.25); letter-spacing: 0.01em;
+  }
+  .submit:disabled { opacity: 0.6; cursor: wait; }
+  .note { margin: 16px 0 0; font-size: 11.5px; color: var(--muted); line-height: 1.6; text-align: center; }
+  footer { position: relative; z-index: 2; text-align: center; padding: 0 16px 18px; font-size: 11px; color: var(--muted); }
+  .center { text-align: center; }
+  .mt16 { margin-top: 16px; }
+  .hidden { display: none !important; }
+  /* logged-in view */
+  .avatar { width: 64px; height: 64px; border-radius: 50%; margin: 0 auto 14px; border: 2px solid var(--gold); display: block; }
+  .avatar-fallback {
+    width: 64px; height: 64px; border-radius: 50%; margin: 0 auto 14px; border: 2px solid var(--gold);
+    display: grid; place-items: center; font-size: 24px; font-weight: 800; background: var(--border);
+  }
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 20px 0; }
+  .stat { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px; text-align: center; }
+  .stat .v { font-family: ui-monospace, Menlo, monospace; font-size: 16px; font-weight: 800; }
+  .stat .l { font-size: 10px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; margin-top: 2px; }
+  .logout { width: 100%; margin-top: 8px; background: var(--border); color: var(--text); border: none; border-radius: 10px; padding: 12px 0; font-size: 14px; cursor: pointer; font-family: inherit; }
+  .verify-warn { font-size: 12px; color: #FFD79A; background: rgba(214,178,90,0.1); border: 1px solid rgba(214,178,90,0.35); border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; }
+</style>
+</head>
+<body>
+
+<canvas id="bgCanvas"></canvas>
+<div class="vignette"></div>
+
+<header>
+  <div class="logo">Z</div>
+  <div class="brand">ZODEx <span>Trader</span></div>
+  <div class="badge">DEMO</div>
+</header>
+
+<main>
+  <!-- ====== AUTH CARD ====== -->
+  <div class="card" id="authCard">
+    <div class="tabs" id="tabs">
+      <button id="tabLogin" class="active">Login</button>
+      <button id="tabSignup">Sign up</button>
+    </div>
+
+    <h1 id="title">Wapas khush aamdeed</h1>
+    <p class="sub" id="subtitle">Apne demo account mein login karein</p>
+
+    <div id="googleSection">
+      <button class="gbtn" id="btnGoogle">
+        <svg width="18" height="18" viewBox="0 0 48 48">
+          <path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.4 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/>
+          <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.4 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/>
+          <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.3 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/>
+          <path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C41.4 35.4 44 30.1 44 24c0-1.3-.1-2.6-.4-3.9z"/>
+        </svg>
+        Google ke saath jari rakhein
+      </button>
+      <div class="divider"><div class="line"></div><span>YA EMAIL SE</span><div class="line"></div></div>
+    </div>
+
+    <div class="field hidden" id="fieldName">
+      <label>Poora naam</label>
+      <input id="inName" placeholder="Usman Khan" autocomplete="name" />
+    </div>
+    <div class="field">
+      <label>Email</label>
+      <input id="inEmail" type="email" placeholder="aap@example.com" autocomplete="email" />
+    </div>
+    <div class="field" id="fieldPw">
+      <label>Password</label>
+      <div class="pwwrap">
+        <input id="inPw" type="password" placeholder="••••••••" autocomplete="current-password" />
+        <button class="pwtoggle" id="pwToggle" type="button">Dikhao</button>
+      </div>
+    </div>
+    <div class="field hidden" id="fieldConfirm">
+      <label>Password dobara</label>
+      <input id="inConfirm" type="password" placeholder="••••••••" autocomplete="new-password" />
+    </div>
+
+    <div class="center" id="forgotRow" style="text-align:right">
+      <button class="linkbtn" id="btnForgot">Password bhool gaye?</button>
+    </div>
+
+    <div class="err" id="errBox"></div>
+    <div class="ok-banner" id="okBox"></div>
+
+    <button class="submit" id="btnSubmit">Login karein</button>
+
+    <div class="center mt16 hidden" id="backRow">
+      <button class="linkbtn" id="btnBack">← Wapas login par</button>
+    </div>
+
+    <p class="note hidden" id="signupNote">
+      Account banane se aap demo terms se ittefaq karte hain. Yeh paper-trading hai — koi real paisa involve nahi.
+    </p>
+  </div>
+
+  <!-- ====== LOGGED-IN CARD ====== -->
+  <div class="card hidden" id="userCard">
+    <div id="verifyWarn" class="verify-warn hidden">
+      ⚠️ Email abhi verify nahi hui. Inbox/spam check karein.
+      <button class="linkbtn" id="btnResend" style="margin-left:6px">Dobara bhejein</button>
+    </div>
+    <img class="avatar hidden" id="uPhoto" alt="" referrerpolicy="no-referrer" />
+    <div class="avatar-fallback hidden" id="uInitial"></div>
+    <h1 class="center" id="uName">—</h1>
+    <p class="sub center" id="uEmail">—</p>
+    <div class="stat-grid">
+      <div class="stat"><div class="v" style="color:var(--gold)">$10,000.00</div><div class="l">Demo Balance</div></div>
+      <div class="stat"><div class="v" style="color:var(--green)">Active</div><div class="l">Account Status</div></div>
+    </div>
+    <p class="note">Trading terminal agle phase mein yahan connect hoga 📈</p>
+    <button class="logout" id="btnLogout">Logout</button>
+  </div>
+</main>
+
+<footer>ZODEx Trader Demo · Virtual funds only</footer>
+
+<script type="module">
+  // ========= Firebase (CDN — koi npm/build nahi chahiye) =========
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import {
+    getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
+    createUserWithEmailAndPassword, signInWithEmailAndPassword,
+    sendPasswordResetEmail, sendEmailVerification, updateProfile,
+    onAuthStateChanged, signOut
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyBEm7wycSmajWv5ZvNWt9F9KKLfZoTmtwg",
+    authDomain: "zodex-trader.firebaseapp.com",
+    projectId: "zodex-trader",
+    storageBucket: "zodex-trader.firebasestorage.app",
+    messagingSenderId: "761978671633",
+    appId: "1:761978671633:web:afeefb8842b0c3946b97b0"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const googleProvider = new GoogleAuthProvider();
+
+  // ========= UI helpers =========
+  const $ = (id) => document.getElementById(id);
+  let mode = "login"; // login | signup | forgot
+
+  const ERR = {
+    "auth/invalid-credential": "Email ya password ghalat hai",
+    "auth/user-not-found": "Is email se koi account nahi mila",
+    "auth/wrong-password": "Password ghalat hai",
+    "auth/email-already-in-use": "Yeh email pehle se registered hai — login karein",
+    "auth/weak-password": "Password kamzor hai, kam az kam 8 characters rakhein",
+    "auth/invalid-email": "Email address sahi nahi hai",
+    "auth/too-many-requests": "Bohot zyada koshishein — thori dair baad try karein",
+    "auth/popup-closed-by-user": "Google popup band ho gaya, dobara koshish karein",
+    "auth/popup-blocked": "Browser ne popup block kiya — popups allow karein",
+    "auth/unauthorized-domain": "Yeh domain Firebase mein authorized nahi hai — Authentication → Settings → Authorized domains mein apna GitHub Pages domain add karein",
+    "auth/network-request-failed": "Internet connection check karein",
+  };
+  const errMsg = (e) => ERR[e.code] || ("Masla aaya: " + (e.code || e.message));
+
+  function showErr(msg) { $("errBox").textContent = msg; $("errBox").style.display = "block"; $("okBox").style.display = "none"; }
+  function showOk(msg) { $("okBox").textContent = msg; $("okBox").style.display = "block"; $("errBox").style.display = "none"; }
+  function clearMsgs() { $("errBox").style.display = "none"; $("okBox").style.display = "none"; }
+
+  function setMode(m) {
+    mode = m; clearMsgs();
+    const isLogin = m === "login", isSignup = m === "signup", isForgot = m === "forgot";
+    $("tabLogin").classList.toggle("active", isLogin);
+    $("tabSignup").classList.toggle("active", isSignup);
+    $("tabs").classList.toggle("hidden", isForgot);
+    $("googleSection").classList.toggle("hidden", isForgot);
+    $("fieldName").classList.toggle("hidden", !isSignup);
+    $("fieldPw").classList.toggle("hidden", isForgot);
+    $("fieldConfirm").classList.toggle("hidden", !isSignup);
+    $("forgotRow").classList.toggle("hidden", !isLogin);
+    $("backRow").classList.toggle("hidden", !isForgot);
+    $("signupNote").classList.toggle("hidden", !isSignup);
+    $("title").textContent = isLogin ? "Wapas khush aamdeed" : isSignup ? "Account banayein" : "Password bhool gaye?";
+    $("subtitle").textContent = isLogin ? "Apne demo account mein login karein"
+      : isSignup ? "$10,000 virtual balance ke saath trading seekhein"
+      : "Email likhein, hum reset link bhejenge";
+    $("btnSubmit").textContent = isLogin ? "Login karein" : isSignup ? "Account banayein" : "Reset link bhejein";
+  }
+
+  $("tabLogin").onclick = () => setMode("login");
+  $("tabSignup").onclick = () => setMode("signup");
+  $("btnForgot").onclick = () => setMode("forgot");
+  $("btnBack").onclick = () => setMode("login");
+  $("pwToggle").onclick = () => {
+    const f = $("inPw");
+    const show = f.type === "password";
+    f.type = show ? "text" : "password";
+    $("pwToggle").textContent = show ? "Chhupao" : "Dikhao";
+  };
+
+  function busy(b) { $("btnSubmit").disabled = b; $("btnGoogle").disabled = b; }
+  const validEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+
+  // ========= Actions =========
+  $("btnGoogle").onclick = async () => {
+    clearMsgs(); busy(true);
+    try {
+      await signInWithPopup(auth, googleProvider);
+      // onAuthStateChanged UI update karega
+    } catch (e) {
+      // mobile browsers par popup fail ho to redirect try karein
+      if (e.code === "auth/popup-blocked" || e.code === "auth/popup-closed-by-user" || e.code === "auth/cancelled-popup-request") {
+        try { await signInWithRedirect(auth, googleProvider); } catch (e2) { showErr(errMsg(e2)); }
+      } else showErr(errMsg(e));
+    } finally { busy(false); }
+  };
+  // redirect se wapas aane par result process karein
+  getRedirectResult(auth).catch((e) => { if (e.code !== "auth/no-auth-event") showErr(errMsg(e)); });
+
+  $("btnSubmit").onclick = async () => {
+    clearMsgs();
+    const email = $("inEmail").value.trim();
+    const pw = $("inPw").value;
+
+    if (!validEmail(email)) return showErr("Sahi email address likhein");
+
+    if (mode === "forgot") {
+      busy(true);
+      try {
+        await sendPasswordResetEmail(auth, email);
+        showOk("Reset link " + email + " par bhej diya gaya — inbox/spam check karein");
+      } catch (e) { showErr(errMsg(e)); }
+      finally { busy(false); }
+      return;
+    }
+
+    if (mode === "signup") {
+      const name = $("inName").value.trim();
+      if (name.length < 3) return showErr("Apna poora naam likhein (kam az kam 3 huroof)");
+      if (pw.length < 8) return showErr("Password kam az kam 8 characters ka ho");
+      if (pw !== $("inConfirm").value) return showErr("Dono passwords match nahi karte");
+      busy(true);
+      try {
+        const result = await createUserWithEmailAndPassword(auth, email, pw);
+        await updateProfile(result.user, { displayName: name });
+        await sendEmailVerification(result.user);
+        showOk("Account ban gaya! Verification email bheja gaya hai.");
+      } catch (e) { showErr(errMsg(e)); }
+      finally { busy(false); }
+      return;
+    }
+
+    // login
+    if (!pw) return showErr("Password likhein");
+    busy(true);
+    try {
+      await signInWithEmailAndPassword(auth, email, pw);
+    } catch (e) { showErr(errMsg(e)); }
+    finally { busy(false); }
+  };
+
+  $("btnLogout").onclick = () => signOut(auth);
+  $("btnResend").onclick = async () => {
+    if (auth.currentUser) {
+      try { await sendEmailVerification(auth.currentUser); alert("Verification email dobara bhej di gayi"); }
+      catch (e) { alert(errMsg(e)); }
+    }
+  };
+
+  // ========= Auth state — login/logout par UI badlein =========
+  onAuthStateChanged(auth, (user) => {
+    if (user) {
+      $("authCard").classList.add("hidden");
+      $("userCard").classList.remove("hidden");
+      $("uName").textContent = user.displayName || "Trader";
+      $("uEmail").textContent = user.email || "";
+      if (user.photoURL) {
+        $("uPhoto").src = user.photoURL;
+        $("uPhoto").classList.remove("hidden");
+        $("uInitial").classList.add("hidden");
+      } else {
+        $("uInitial").textContent = (user.displayName || user.email || "Z")[0].toUpperCase();
+        $("uInitial").classList.remove("hidden");
+        $("uPhoto").classList.add("hidden");
+      }
+      const needsVerify = user.providerData.some(p => p.providerId === "password") && !user.emailVerified;
+      $("verifyWarn").classList.toggle("hidden", !needsVerify);
+    } else {
+      $("userCard").classList.add("hidden");
+      $("authCard").classList.remove("hidden");
+    }
+  });
+
+  // ========= Ambient candlestick background =========
+  (function () {
+    const cv = $("bgCanvas"), ctx = cv.getContext("2d");
+    const dpr = window.devicePixelRatio || 1;
+    const candles = [];
+    let price = 100, t = 0;
+    for (let i = 0; i < 60; i++) {
+      const o = price, c = o + (Math.random() - 0.48) * 4;
+      candles.push({ o, c, h: Math.max(o, c) + Math.random() * 2, l: Math.min(o, c) - Math.random() * 2 });
+      price = c;
+    }
+    function resize() {
+      cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resize(); addEventListener("resize", resize);
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function draw() {
+      t++;
+      const W = innerWidth, H = innerHeight;
+      ctx.clearRect(0, 0, W, H);
+      if (!reduce && t % 70 === 0) {
+        const last = candles[candles.length - 1];
+        const o = last.c, c = o + (Math.random() - 0.48) * 4;
+        candles.push({ o, c, h: Math.max(o, c) + Math.random() * 2, l: Math.min(o, c) - Math.random() * 2 });
+        if (candles.length > 60) candles.shift();
+      }
+      const vals = candles.flatMap(k => [k.h, k.l]);
+      const hi = Math.max(...vals), lo = Math.min(...vals), range = hi - lo || 1;
+      const cw = W / 58;
+      const y = v => H * 0.18 + ((hi - v) / range) * H * 0.64;
+      const shift = reduce ? 0 : (t % 70) / 70;
+      candles.forEach((k, i) => {
+        const x = (i - shift) * cw + cw / 2;
+        const col = k.c >= k.o ? "rgba(31,199,126,0.10)" : "rgba(240,82,76,0.10)";
+        ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(x, y(k.h)); ctx.lineTo(x, y(k.l)); ctx.stroke();
+        ctx.fillRect(x - cw * 0.3, y(Math.max(k.o, k.c)), cw * 0.6, Math.max(Math.abs(y(k.o) - y(k.c)), 1));
+      });
+      ctx.strokeStyle = "rgba(214,178,90,0.16)"; ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      candles.forEach((k, i) => {
+        const x = (i - shift) * cw + cw / 2;
+        i === 0 ? ctx.moveTo(x, y(k.c)) : ctx.lineTo(x, y(k.c));
+      });
+      ctx.stroke();
+      requestAnimationFrame(draw);
+    }
+    draw();
+  })();
+</script>
+</body>
+</html>
